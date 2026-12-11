@@ -55,7 +55,7 @@ def show_results(results, usable, notes):
             f"{row['fed+bias']:.1f}.")
     chart = table.set_index("hospital")[list(METHOD_LABELS)].rename(
         columns=METHOD_LABELS)
-    st.bar_chart(chart)
+    st.bar_chart(chart, stack=False)
     st.caption(
         "A hospital counts as clearly helped or hurt when the gap is at least "
         "1 wrong result per 100 patients and points the same way in at least "
