@@ -18,8 +18,8 @@ proven for real hospitals.
 """
 import numpy as np
 
-PREVALENCE_CUTOFF = 25.0   # percentage points
-SHIFT_CUTOFF = 0.5         # standard-deviation units
+PREVALENCE_CUTOFF = 15.0   # percentage points (chosen on even seeds, see run_join_check.py)
+SHIFT_CUTOFF = 1.0         # standard-deviation units
 
 
 def join_check(table, hospital, hospital_col, label_col, feature_cols,
