@@ -159,6 +159,35 @@ python src/run_heart.py
  
 On the first run this downloads the four data files from the UCI archive into `data/heart/`. Results are saved to `results/heart_summary.csv`, `results/heart_gap.csv`, `results/heart_results.csv` and `results/heart.png`.
  
+## Interactive app
+
+A small web app lets a hospital ask the question this project is about: would my hospital do better with a shared model than with its own? It has five pages: how it works, a synthetic-hospitals demo with a "how different are the hospitals?" slider, a check-before-you-join page, a page for your own CSV, and the impact estimator.
+
+```
+pip install -r requirements.txt -r requirements-app.txt
+streamlit run app/app.py
+```
+
+- The synthetic page uses made-up patients generated from simple statistical rules (`src/synthetic.py`). They are not real people, and the page says so.
+- The own-data page runs the same comparison as the heart disease experiment on any table with a hospital column, a 0/1 outcome and numeric measurements (`src/network_eval.py`). It compares each hospital's own model, the shared model, the shared model with a local bias fix, and always guessing the common outcome.
+- For real patient data, run the app on your own computer so the file never leaves it, remove names, IDs and dates first, and get approval from the hospital's ethics and data protection teams. If the app is hosted on a public website, use only public or synthetic data.
+- The verdict is a rule of thumb: a gap of at least 1 wrong result per 100 patients that points the same way in at least 70% of repeats. It is not a statistical test.
+- This is a research prototype. It is not a diagnostic tool and has not been tested on real hospital data from India or anywhere else.
+
+## Check before you join
+
+`src/join_check.py` is a quick warning a hospital can run before joining a shared model. It does not train anything. It compares one hospital with the others using three numbers: the number of patients, the gap in how common the outcome is (percentage points), and how far the measurements differ (in standard-deviation units). If the outcome gap is at least 15 points or the measurement shift is at least 1.0, it says the patients look different and suggests testing first.
+
+`src/run_join_check.py` tests this on 120 random synthetic networks (378 hospital cases). The cut-offs were chosen on half the networks and scored on the other half.
+
+- Outcome gap correlated with how much sharing hurt (Spearman 0.68), measurement shift less (0.47), hospital size hardly at all (-0.05).
+- On the held-out half, the check was right for 79% of hospitals (always saying "fine" would be right for 46%). It caught 83 of the 99 harmed hospitals and raised 23 false alarms.
+- On the four real heart disease hospitals, using only the outcome gap computed from `results/heart_summary.csv` (the cut-off was not tuned on them): it correctly marked Cleveland as fine and Hungary and Switzerland as at risk, and raised a false alarm for VA Long Beach (sharing was 0.9 wrong per 100 worse, just under the 1.0 threshold). That is 3 of 4 hospitals, which is too few to prove anything.
+- The synthetic data builds a link between how different hospitals are and how common the outcome is, so part of this result is built in. It needs testing on more real hospital networks before it can be trusted.
+- On the same synthetic networks, the shared model with a local bias fix averaged 1.3 wrong per 100 better than the hospital's own model, while plain sharing averaged 4.1 worse.
+
+Run it with `python src/run_join_check.py` (about a minute). It writes `results/join_check_results.csv`.
+
 ## Limitations
  
 - The breast cancer dataset is small and easy. Hospital-alone models already score about 96%, so the possible gain from sharing data is small.
@@ -207,6 +236,12 @@ src/run_size_analysis.py  gain by hospital size, saves size table and chart
 src/impact.py           hospital impact estimator
 src/heart_data.py       load the four hospitals, fill gaps and scale per hospital
 src/run_heart.py        heart disease experiment, five methods, results and chart
+src/synthetic.py        synthetic hospitals with a difference setting
+src/network_eval.py     compare own vs shared model on any hospital table
+src/join_check.py       quick check before joining a shared model
+src/run_join_check.py   test the check on synthetic networks
+app/app.py              interactive web app
+requirements-app.txt    extra requirement for the app
 tests/                  automatic tests
 results/                saved tables and charts
 ```
