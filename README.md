@@ -1,6 +1,16 @@
 # Federated Hospitals Simulation
  
 A small experiment on how hospitals can train a shared medical AI model without sharing patient data. It compares training at one hospital alone, training on pooled data, and federated learning, then tests two privacy questions: what privacy noise costs in accuracy, and whether an attacker can tell who was in the training data.
+
+**Live Interactive App:** https://federated-hospitals-simulation.streamlit.app/
+
+The online version is for public or synthetic data only. To use real patient data, run the app on your own computer (see "Interactive app" below).
+
+![Synthetic hospitals page](images/app-synthetic.png)
+![Check before you join page](images/app-join-check.png)
+![Impact estimator page](images/app-impact.png)
+
+A small made-up example table for the own-data page is in `data/sample/example.csv`.
  
 ## Background
  
@@ -208,7 +218,7 @@ cd federated-hospitals-simulation
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-pytest
+pytest   # 26 passed
 python src/baselines.py
 python src/run_experiments.py
 python src/run_privacy.py
@@ -220,6 +230,22 @@ python src/impact.py --patients-in-training 80 --screened-per-year 5000
  
 Run the scripts from the main folder, since they save results to `results/`. Random seeds are fixed, so the results are reproducible. Small differences in the last digit can appear with different library versions.
  
+## How to reproduce
+
+Run these from the main folder, with the virtual environment switched on. Random seeds are fixed, so the numbers repeat.
+
+| Result | Command | Saved to |
+|---|---|---|
+| Tests (26 pass) | `pytest` | on screen |
+| Alone vs pooled vs federated | `python src/run_experiments.py` | `results/results.csv`, `results/accuracy.png` |
+| Cost of privacy noise | `python src/run_privacy.py` | `results/privacy_results.csv`, `results/privacy.png` |
+| Membership inference attack | `python src/run_attack.py` | `results/attack_results.csv`, `results/attack.png` |
+| Gain by hospital size | `python src/run_size_analysis.py` | `results/size_results.csv`, `results/size.png` |
+| Four real hospitals | `python src/run_heart.py` | `results/heart_summary.csv`, `results/heart_gap.csv`, `results/heart_results.csv`, `results/heart.png` |
+| Join check on synthetic networks | `python src/run_join_check.py` | `results/join_check_results.csv` |
+| Impact example | `python src/impact.py --patients-in-training 80 --screened-per-year 5000` | on screen |
+| Web app | `streamlit run app/app.py` | opens at `http://localhost:8501` |
+
 ## Project structure
  
 ```
@@ -244,9 +270,10 @@ app/app.py              interactive web app
 requirements-app.txt    extra requirement for the app
 tests/                  automatic tests
 results/                saved tables and charts
+data/sample/example.csv   made-up example table for the own-data page of the app
+images/                 app screenshots used in this README
 ```
  
 ## Author
  
 Sejal Gupta. Licensed under the MIT License.
- 
