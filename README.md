@@ -1,6 +1,9 @@
 # Federated Hospitals Simulation
  
 A small experiment on how hospitals can train a shared medical AI model without sharing patient data. It compares training at one hospital alone, training on pooled data, and federated learning, then tests two privacy questions: what privacy noise costs in accuracy, and whether an attacker can tell who was in the training data.
+
+**Live Interactive App:** https://streamlit.app
+
  
 ## Background
  
