@@ -16,7 +16,7 @@ A small made-up example table for the own-data page is in `data/sample/example.c
  
 This project follows my published literature review:
  
-Gupta, S. (2026). "AI for Healthcare: How Can Hospitals Share Data to Build Better Models?" *International Journal of Innovative Research in Computer and Communication Engineering (IJIRCCE)*, 14(8). DOI: [10.15680/IJIRCCE.2026.1408009](https://doi.org/10.15680/IJIRCCE.2026.1408009)
+Gupta, S. (2026). "AI for Healthcare: How Can Hospitals Share Data to Build Better Models?" International Journal of Innovative Research in Computer and Communication Engineering (IJIRCCE), 14(8). https://ijircce.com/article/ai-for-healthcare-how-can-hospitals-share-data-to-build-better-models-19595
  
 The review surveyed federated learning, synthetic data, differential privacy and homomorphic encryption, and noted that it did not test any method experimentally. This repository is a small experiment in that direction, covering federated learning and differential privacy. It does not test synthetic data or homomorphic encryption.
  
