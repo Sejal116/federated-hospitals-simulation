@@ -95,7 +95,7 @@ def apply_preparation(df, stats):
         for level in levels:
             # A missing value gives zeros in every column of this group.
             parts.append((df[col] == level).astype(float).to_numpy()[:, None])
-    return np.hstack(parts).astype(float)
+    return np.hstack(parts).ast ype(float)
 
 
 N_FEATURES = len(NUMERIC) + len(BINARY) + sum(len(v) for v in CATEGORICAL.values())
