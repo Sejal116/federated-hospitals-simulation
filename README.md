@@ -8,6 +8,7 @@ A small experiment on how hospitals can train a shared medical AI model without 
 
 The online version is for public or synthetic data only. To use real patient data, run the app on your own computer (see "Interactive app" below).
 
+![Small hospitals page](images/app-small-hospitals.png)
 ![Synthetic hospitals page](images/app-synthetic.png)
 ![Check before you join page](images/app-join-check.png)
 ![Impact estimator page](images/app-impact.png)
@@ -198,6 +199,8 @@ Extra wrong results per 100 patients compared with training alone (negative is b
 All sizes, with the middle 95% of repeats and how often each method was worse than local, are in `results/small_hospital_gap.csv`.
 
 ![Small hospital results](results/small_hospital.png)
+
+The app's "Small hospitals: real results" page shows the same results hospital by hospital, with missed cases and false alarms.
 
 What this shows:
 
