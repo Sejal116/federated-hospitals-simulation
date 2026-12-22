@@ -1,6 +1,60 @@
 """Does a shared model help or hurt each hospital? UCI Heart Disease, 4 sites.
 
 For every hospital we compare:
+
+  local                    trained only on that hospital's own patients
+  federated                one shared model across all four
+  federated_shared_scaling federated model using shared numeric scaling
+  fed+finetune             shared model adjusted on local patients
+  fed+bias                 shared model with local bias adjustment
+  majority                 always guess the most common outcome
+
+Every patient is tested using 5-fold cross-validation inside their own
+hospital, repeated with different random folds.
+"""
+
+import argparse
+import os
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.metrics import balanced_accuracy_score, roc_auc_score
+from sklearn.model_selection import StratifiedKFold
+
+from federated import federated_averaging
+from heart_data import (
+    DISPLAY_NAMES,
+    HOSPITALS,
+    N_FEATURES,
+    apply_preparation,
+    apply_shared_preparation,
+    fit_preparation,
+    fit_shared_scaling,
+    load_all,
+    missing_table,
+)
+from models import init_weights, predict_proba, train
+
+LOCAL_EPOCHS = 200
+FINETUNE_EPOCHS = 20
+FINETUNE_LR = 0.05
+
+METHODS = [
+    "local",
+    "federated",
+    "federated_shared_scaling",
+    "fed+finetune",
+    "fed+bias",
+    "majority",
+]
+
+
+"""Does a shared model help or hurt each hospital? UCI Heart Disease, 4 sites.
+
+For every hospital we compare:
   local          trained only on that hospital's own patients
   federated      one shared model (federated averaging) across all four
   fed+finetune   the shared model, then adjusted on the hospital's own patients
@@ -28,14 +82,30 @@ from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from sklearn.model_selection import StratifiedKFold
 
 from federated import federated_averaging
-from heart_data import (DISPLAY_NAMES, HOSPITALS, N_FEATURES, apply_preparation,
-                        fit_preparation, load_all, missing_table)
+from heart_data import (
+    DISPLAY_NAMES,
+    HOSPITALS,
+    N_FEATURES,
+    apply_preparation,
+    apply_shared_preparation,
+    fit_preparation,
+    fit_shared_scaling,
+    load_all,
+    missing_table,
+)
 from models import init_weights, predict_proba, train
 
 LOCAL_EPOCHS = 200
 FINETUNE_EPOCHS = 20      # chosen before looking at results
 FINETUNE_LR = 0.05
-METHODS = ["local", "federated", "fed+finetune", "fed+bias", "majority"]
+METHODS = [
+    "local",
+    "federated",
+    "federated_shared_scaling",
+    "fed+finetune",
+    "fed+bias",
+    "majority",
+]
 
 
 def train_bias_only(w, X, y, epochs=200, lr=0.1):
@@ -46,20 +116,45 @@ def train_bias_only(w, X, y, epochs=200, lr=0.1):
     return w
 
 
-def fit_all_methods(prepared_train):
-    """Train every method on one set of training folds. Returns weights."""
+def fit_all_methods(prepared_train, prepared_train_shared=None):
+    """Train baseline methods and the shared-scaling federated method."""
     hospitals = [prepared_train[name] for name in HOSPITALS]
     shared = federated_averaging(hospitals, N_FEATURES)
-    models = {"federated": {}, "local": {}, "fed+finetune": {}, "fed+bias": {}}
+
+    models = {
+        "federated": {},
+        "federated_shared_scaling": {},
+        "local": {},
+        "fed+finetune": {},
+        "fed+bias": {},
+    }
+
+    shared_scaled_model = None
+    if prepared_train_shared is not None:
+        shared_hospitals = [
+            prepared_train_shared[name] for name in HOSPITALS
+        ]
+        shared_scaled_model = federated_averaging(
+            shared_hospitals, N_FEATURES
+        )
+
     for name in HOSPITALS:
         X, y = prepared_train[name]
+
         models["federated"][name] = shared
-        models["local"][name] = train(init_weights(N_FEATURES), X, y,
-                                      epochs=LOCAL_EPOCHS, lr=0.1)
-        models["fed+finetune"][name] = train(shared, X, y,
-                                             epochs=FINETUNE_EPOCHS,
-                                             lr=FINETUNE_LR)
+        models["local"][name] = train(
+            init_weights(N_FEATURES), X, y,
+            epochs=LOCAL_EPOCHS, lr=0.1
+        )
+        models["fed+finetune"][name] = train(
+            shared, X, y,
+            epochs=FINETUNE_EPOCHS, lr=FINETUNE_LR
+        )
         models["fed+bias"][name] = train_bias_only(shared, X, y)
+
+        if shared_scaled_model is not None:
+            models["federated_shared_scaling"][name] = shared_scaled_model
+
     return models
 
 
@@ -70,40 +165,93 @@ def one_repeat(data, repeat, folds=5):
                    .split(df, df["disease"]))
         for name, df in data.items()
     }
-    predictions = {m: {n: np.zeros(len(data[n])) for n in HOSPITALS}
-                   for m in METHODS}
+
+    predictions = {
+        method: {name: np.zeros(len(data[name])) for name in HOSPITALS}
+        for method in METHODS
+    }
 
     for fold in range(folds):
-        prepared_train, prepared_test, test_index = {}, {}, {}
+        prepared_train = {}
+        prepared_test = {}
+        prepared_train_shared = {}
+        prepared_test_shared = {}
+        train_frames = {}
+        test_frames = {}
+        local_stats = {}
+        test_index = {}
+
         for name, df in data.items():
             train_idx, test_idx = splitters[name][fold]
-            train_df, test_df = df.iloc[train_idx], df.iloc[test_idx]
+            train_df = df.iloc[train_idx]
+            test_df = df.iloc[test_idx]
+
             stats = fit_preparation(train_df)
-            prepared_train[name] = (apply_preparation(train_df, stats),
-                                    train_df["disease"].to_numpy())
+            local_stats[name] = stats
+            train_frames[name] = train_df
+            test_frames[name] = test_df
+
+            prepared_train[name] = (
+                apply_preparation(train_df, stats),
+                train_df["disease"].to_numpy()
+            )
             prepared_test[name] = apply_preparation(test_df, stats)
             test_index[name] = test_idx
-        models = fit_all_methods(prepared_train)
+
+        shared_scaling = fit_shared_scaling(
+            [train_frames[name] for name in HOSPITALS]
+        )
+
+        for name in HOSPITALS:
+            prepared_train_shared[name] = (
+                apply_shared_preparation(
+                    train_frames[name], local_stats[name], shared_scaling
+                ),
+                train_frames[name]["disease"].to_numpy()
+            )
+            prepared_test_shared[name] = apply_shared_preparation(
+                test_frames[name], local_stats[name], shared_scaling
+            )
+
+        models = fit_all_methods(prepared_train, prepared_train_shared)
 
         for name in HOSPITALS:
             X_test = prepared_test[name]
+
             for method in ("local", "federated", "fed+finetune", "fed+bias"):
                 predictions[method][name][test_index[name]] = predict_proba(
-                    models[method][name], X_test)
+                    models[method][name], X_test
+                )
+
+            predictions["federated_shared_scaling"][name][test_index[name]] = (
+                predict_proba(
+                    models["federated_shared_scaling"][name],
+                    prepared_test_shared[name]
+                )
+            )
+
             majority = prepared_train[name][1].mean() >= 0.5
             predictions["majority"][name][test_index[name]] = float(majority)
 
     rows = []
     for name in HOSPITALS:
         y = data[name]["disease"].to_numpy()
+
         for method in METHODS:
             p = predictions[method][name]
             error = 100 * ((p >= 0.5) != y).mean()
             auc = roc_auc_score(y, p) if method != "majority" else np.nan
             balanced = balanced_accuracy_score(y, p >= 0.5)
-            rows.append({"repeat": repeat, "hospital": DISPLAY_NAMES[name],
-                         "method": method, "errors_per_100": error,
-                         "balanced_acc": balanced, "auc": auc})
+
+            rows.append({
+                "repeat": repeat,
+                "hospital": DISPLAY_NAMES[name],
+                "method": method,
+                "errors_per_100": error,
+                "balanced_acc": balanced,
+                "auc": auc
+            })
+
     return rows
 
 
@@ -124,7 +272,7 @@ def paired_gap(results):
                                values="errors_per_100").reset_index()
     rows = []
     for hospital, group in wide.groupby("hospital"):
-        for other in ("federated", "fed+finetune", "fed+bias"):
+        for other in ("federated", "federated_shared_scaling", "fed+finetune", "fed+bias"):
             gap = group[other] - group["local"]
             rows.append({"hospital": hospital, "method": other,
                          "gap_mean": round(gap.mean(), 1),
@@ -141,15 +289,36 @@ def plot(summary, path):
     for i, method in enumerate(METHODS):
         sub = summary[summary["method"] == method].set_index("hospital").loc[hospitals]
         err = [sub["mean"] - sub["low"], sub["high"] - sub["mean"]]
-        ax.bar(np.arange(4) + (i - 2) * width, sub["mean"], width,
+        ax.bar(np.arange(4) + (i - (len(METHODS) - 1) / 2) * width, sub["mean"], width,
                yerr=err, capsize=2, label=method)
     ax.set_xticks(np.arange(4))
     ax.set_xticklabels(hospitals)
     ax.set_ylabel("Wrong results per 100 patients (lower is better)")
-    ax.set_title("UCI Heart Disease: each hospital, five methods")
+    ax.set_title(f"UCI Heart Disease: each hospital, {len(METHODS)} methods")
     ax.legend()
     fig.tight_layout()
     fig.savefig(path, dpi=150)
+
+
+def plot_balanced_accuracy(summary, path):
+    hospitals = [DISPLAY_NAMES[n] for n in HOSPITALS]
+    width = 0.13
+    fig, ax = plt.subplots(figsize=(10, 5))
+
+    for i, method in enumerate(METHODS):
+        sub = summary[summary["method"] == method].set_index("hospital").loc[hospitals]
+        positions = np.arange(len(hospitals)) + (i - (len(METHODS) - 1) / 2) * width
+        ax.bar(positions, sub["balanced_acc"], width, label=method)
+
+    ax.set_xticks(np.arange(len(hospitals)))
+    ax.set_xticklabels(hospitals)
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("Balanced accuracy (higher is better)")
+    ax.set_title("UCI Heart Disease: balanced accuracy by hospital")
+    ax.legend()
+    fig.tight_layout()
+    fig.savefig(path, dpi=150)
+    plt.close(fig)
 
 
 if __name__ == "__main__":
@@ -178,6 +347,8 @@ if __name__ == "__main__":
     gaps = paired_gap(results)
     gaps.to_csv("results/heart_gap.csv", index=False)
     plot(summary, "results/heart.png")
+
+    plot_balanced_accuracy(summary, "results/heart_balanced_accuracy.png")
 
     print(f"\nWrong results per 100 patients, mean and middle 95% of "
           f"{args.repeats} repeats:")

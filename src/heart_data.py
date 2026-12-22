@@ -95,7 +95,77 @@ def apply_preparation(df, stats):
         for level in levels:
             # A missing value gives zeros in every column of this group.
             parts.append((df[col] == level).astype(float).to_numpy()[:, None])
-    return np.hstack(parts).ast ype(float)
+    return np.hstack(parts).astype(float)
 
 
 N_FEATURES = len(NUMERIC) + len(BINARY) + sum(len(v) for v in CATEGORICAL.values())
+
+
+def fit_shared_scaling(train_dfs):
+    """Calculate common numeric scaling from observed training values only.
+
+    Each hospital contributes feature counts, sums and squared sums.
+    No individual patient records are combined or sent to this function.
+    """
+    if not train_dfs:
+        raise ValueError("At least one hospital training dataframe is required.")
+
+    shared = {}
+
+    for col in NUMERIC:
+        count = 0
+        total = 0.0
+        total_sq = 0.0
+
+        for train_df in train_dfs:
+            observed = train_df[col].dropna().to_numpy(dtype=float)
+
+            count += len(observed)
+            total += observed.sum()
+            total_sq += np.square(observed).sum()
+
+        if count == 0:
+            mean = 0.0
+            std = 1.0
+        else:
+            mean = total / count
+
+            if count > 1:
+                variance = (total_sq - (total * total / count)) / (count - 1)
+                variance = max(variance, 0.0)
+                std = np.sqrt(variance)
+            else:
+                std = 1.0
+
+            if not np.isfinite(std) or std == 0:
+                std = 1.0
+
+        shared[col] = (mean, std)
+
+    return shared
+
+
+def apply_shared_preparation(df, local_stats, shared_scaling):
+    """Impute locally, but scale numeric features using common statistics."""
+    parts = []
+
+    for col in NUMERIC:
+        median, _, _ = local_stats[col]
+        mean, std = shared_scaling[col]
+
+        values = df[col].fillna(median)
+        scaled = (values - mean) / std
+        parts.append(scaled.to_numpy()[:, None])
+
+    for col in BINARY:
+        parts.append(
+            df[col].fillna(local_stats[col]).to_numpy()[:, None]
+        )
+
+    for col, levels in CATEGORICAL.items():
+        for level in levels:
+            parts.append(
+                (df[col] == level).astype(float).to_numpy()[:, None]
+            )
+
+    return np.hstack(parts).astype(float)
