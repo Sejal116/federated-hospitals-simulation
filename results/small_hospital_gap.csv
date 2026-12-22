@@ -1,21 +1,61 @@
-hospital,train_size,federated_minus_local,fed+bias_minus_local,adaptive_minus_local
-Cleveland,20,-4.8,-7.6,-7.4
-Cleveland,40,-0.6,-4.4,-3.8
-Cleveland,60,0.4,-3.2,-2.6
-Cleveland,80,0.8,-2.5,-1.9
-Cleveland,all,1.0,-0.4,-0.4
-Hungary,20,-1.4,-5.4,-5.4
-Hungary,40,1.5,-3.0,-2.4
-Hungary,60,1.8,-3.0,-1.9
-Hungary,80,2.0,-2.3,-1.6
-Hungary,all,2.2,-1.0,-0.7
-Switzerland,20,22.7,-1.1,-1.2
-Switzerland,40,20.1,-0.2,-0.4
-Switzerland,60,17.6,-0.3,-0.3
-Switzerland,80,15.4,-0.3,0.0
-Switzerland,all,14.1,-0.6,0.0
-VA Long Beach,20,-2.2,-3.4,-2.9
-VA Long Beach,40,-1.9,-2.7,-2.2
-VA Long Beach,60,-0.6,-1.6,-1.8
-VA Long Beach,80,-0.2,-1.2,-1.2
-VA Long Beach,all,1.4,0.4,0.2
+hospital,train_size,method,gap_mean,gap_low,gap_high,worse_than_local_in
+Cleveland,20,federated,-4.8,-11.2,-1.5,0 of 10
+Cleveland,20,fed+bias,-7.6,-16.3,-3.3,0 of 10
+Cleveland,20,adaptive,-7.4,-14.0,-2.7,0 of 10
+Cleveland,40,federated,-0.6,-3.9,1.0,3 of 10
+Cleveland,40,fed+bias,-4.4,-5.9,-2.1,0 of 10
+Cleveland,40,adaptive,-3.8,-6.4,-0.3,1 of 10
+Cleveland,60,federated,0.4,-2.5,2.9,8 of 10
+Cleveland,60,fed+bias,-3.2,-5.0,-1.0,0 of 10
+Cleveland,60,adaptive,-2.6,-5.2,-1.4,0 of 10
+Cleveland,80,federated,0.8,-3.0,2.9,6 of 10
+Cleveland,80,fed+bias,-2.5,-4.9,0.5,1 of 10
+Cleveland,80,adaptive,-1.9,-4.5,0.8,1 of 10
+Cleveland,all,federated,1.0,-0.7,2.4,9 of 10
+Cleveland,all,fed+bias,-0.4,-2.2,0.9,5 of 10
+Cleveland,all,adaptive,-0.4,-1.6,0.6,3 of 10
+Hungary,20,federated,-1.4,-6.1,3.6,4 of 10
+Hungary,20,fed+bias,-5.4,-11.2,-0.4,0 of 10
+Hungary,20,adaptive,-5.4,-9.7,-0.2,1 of 10
+Hungary,40,federated,1.5,0.0,5.4,7 of 10
+Hungary,40,fed+bias,-3.0,-5.8,0.9,1 of 10
+Hungary,40,adaptive,-2.4,-4.6,0.4,1 of 10
+Hungary,60,federated,1.8,-0.1,3.1,9 of 10
+Hungary,60,fed+bias,-3.0,-5.2,-1.7,0 of 10
+Hungary,60,adaptive,-1.9,-3.9,-0.7,0 of 10
+Hungary,80,federated,2.0,0.1,3.7,9 of 10
+Hungary,80,fed+bias,-2.3,-4.7,-0.3,0 of 10
+Hungary,80,adaptive,-1.6,-3.0,-0.7,0 of 10
+Hungary,all,federated,2.2,1.4,2.7,10 of 10
+Hungary,all,fed+bias,-1.0,-1.7,-0.2,0 of 10
+Hungary,all,adaptive,-0.7,-1.7,0.0,0 of 10
+Switzerland,20,federated,22.7,19.7,25.8,10 of 10
+Switzerland,20,fed+bias,-1.1,-3.3,0.0,0 of 10
+Switzerland,20,adaptive,-1.2,-2.4,-0.2,0 of 10
+Switzerland,40,federated,20.1,16.4,23.8,10 of 10
+Switzerland,40,fed+bias,-0.2,-1.4,0.8,2 of 10
+Switzerland,40,adaptive,-0.4,-1.6,0.6,1 of 10
+Switzerland,60,federated,17.6,15.6,20.1,10 of 10
+Switzerland,60,fed+bias,-0.3,-1.4,0.8,2 of 10
+Switzerland,60,adaptive,-0.3,-0.8,0.0,0 of 10
+Switzerland,80,federated,15.4,13.2,17.7,10 of 10
+Switzerland,80,fed+bias,-0.3,-0.8,0.6,1 of 10
+Switzerland,80,adaptive,0.0,0.0,0.0,0 of 10
+Switzerland,all,federated,14.1,12.4,16.7,10 of 10
+Switzerland,all,fed+bias,-0.6,-0.8,0.0,0 of 10
+Switzerland,all,adaptive,0.0,0.0,0.0,0 of 10
+VA Long Beach,20,federated,-2.2,-6.4,5.2,2 of 10
+VA Long Beach,20,fed+bias,-3.4,-8.2,0.8,1 of 10
+VA Long Beach,20,adaptive,-2.8,-7.6,0.0,0 of 10
+VA Long Beach,40,federated,-1.9,-3.0,-0.1,0 of 10
+VA Long Beach,40,fed+bias,-2.7,-4.4,-0.2,0 of 10
+VA Long Beach,40,adaptive,-2.2,-3.9,-0.6,0 of 10
+VA Long Beach,60,federated,-0.6,-3.0,1.0,4 of 10
+VA Long Beach,60,fed+bias,-1.6,-3.5,1.3,2 of 10
+VA Long Beach,60,adaptive,-1.8,-3.5,-0.1,0 of 10
+VA Long Beach,80,federated,-0.2,-1.9,1.5,4 of 10
+VA Long Beach,80,fed+bias,-1.2,-3.7,1.0,2 of 10
+VA Long Beach,80,adaptive,-1.2,-3.2,0.8,1 of 10
+VA Long Beach,all,federated,1.4,-1.2,3.4,7 of 10
+VA Long Beach,all,fed+bias,0.4,-0.9,1.8,5 of 10
+VA Long Beach,all,adaptive,0.2,-0.9,1.3,5 of 10

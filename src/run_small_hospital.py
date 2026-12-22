@@ -18,7 +18,11 @@ caught), specificity (share of healthy patients correctly cleared) and
 balanced accuracy (the average of the two).
 
 Run from the main folder:
-    python src/run_small_hospital.py
+    python3 src/run_small_hospital.py
+US hospitals only (Cleveland and VA Long Beach):
+    python3 src/run_small_hospital.py --hospitals cleveland va
+Redraw the table and chart from saved results without re-running:
+    python3 src/run_small_hospital.py --from-results
 """
 import argparse
 import os
@@ -61,9 +65,10 @@ def scores(y, p):
             "balanced_acc": np.nanmean([sens, spec])}
 
 
-def one_setting(data, small, size, repeat, folds=5):
+def one_setting(data, small, size, repeat, folds=5, hospitals=HOSPITALS):
     """Out-of-fold predictions at the small hospital for every method."""
     rng = np.random.default_rng(1000 * repeat + HOSPITALS.index(small))
+    data = {n: data[n] for n in hospitals}
     splits = {name: list(StratifiedKFold(folds, shuffle=True, random_state=repeat)
                          .split(df, df["disease"]))
               for name, df in data.items()}
@@ -85,12 +90,12 @@ def one_setting(data, small, size, repeat, folds=5):
                 test = (te_idx, apply_preparation(df.iloc[te_idx], stats))
 
         X, y = prepared[small]
-        shared = federated_averaging([prepared[n] for n in HOSPITALS], N_FEATURES)
+        shared = federated_averaging([prepared[n] for n in hospitals], N_FEATURES)
         w_local = train(init_weights(N_FEATURES), X, y, epochs=200, lr=0.1)
         w_bias = train_bias_only(shared, X, y)
 
         # Disease rate of the other hospitals, from their counts only.
-        others = [prepared[n][1] for n in HOSPITALS if n != small]
+        others = [prepared[n][1] for n in hospitals if n != small]
         other_rate = sum(o.sum() for o in others) / sum(len(o) for o in others)
         trust = adaptive_trust(len(y), y.mean() - other_rate,
                                local_uncertainty(X, y, seed=repeat))
@@ -111,18 +116,54 @@ def one_setting(data, small, size, repeat, folds=5):
     return rows
 
 
-def plot(summary, path):
-    fig, axes = plt.subplots(1, 4, figsize=(14, 3.8), sharey=True)
+def paired_gap(results):
+    """Each method minus local, repeat by repeat, with the middle 95% range."""
+    wide = results.pivot_table(index=["hospital", "train_size", "repeat"],
+                               columns="method", values="errors_per_100")
+    rows = []
+    for (hospital, size), part in wide.groupby(level=["hospital", "train_size"],
+                                                sort=False):
+        for m in ("federated", "fed+bias", "adaptive"):
+            gap = part[m] - part["local"]
+            rows.append({"hospital": hospital, "train_size": size, "method": m,
+                         "gap_mean": round(gap.mean(), 1),
+                         "gap_low": round(gap.quantile(0.025), 1),
+                         "gap_high": round(gap.quantile(0.975), 1),
+                         "worse_than_local_in": f"{(gap > 0).sum()} of {len(gap)}"})
+    return pd.DataFrame(rows)
+
+
+def summarise(results):
+    return (results.groupby(["hospital", "train_size", "method"], sort=False)
+            [["errors_per_100", "sensitivity", "specificity",
+              "balanced_acc", "trust"]].mean().round(3).reset_index())
+
+
+def plot(gap, path):
+    """Extra wrong results per 100 compared with training alone, by size."""
+    names = list(dict.fromkeys(gap["hospital"]))
     order = [str(s) for s in SIZES]
-    for ax, name in zip(axes, [DISPLAY_NAMES[h] for h in HOSPITALS]):
-        part = summary[summary["hospital"] == name]
-        for m in METHODS:
+    colours = {"federated": "#c0504d", "fed+bias": "#1f6fb2", "adaptive": "#8c8c8c"}
+    labels = {"federated": "shared model", "fed+bias": "shared model + local fix",
+              "adaptive": "adaptive mix"}
+    fig, axes = plt.subplots(1, len(names), figsize=(3.6 * len(names), 3.8))
+    axes = np.atleast_1d(axes)
+    for ax, name in zip(axes, names):
+        part = gap[gap["hospital"] == name]
+        for i, m in enumerate(["federated", "fed+bias", "adaptive"]):
             line = part[part["method"] == m].set_index("train_size").reindex(order)
-            ax.plot(order, line["errors_per_100"], marker="o", label=m)
+            x = np.arange(len(order)) + (i - 1) * 0.12
+            ax.errorbar(x, line["gap_mean"],
+                        yerr=[line["gap_mean"] - line["gap_low"],
+                              line["gap_high"] - line["gap_mean"]],
+                        marker="o", ms=4, capsize=2, lw=1.5,
+                        color=colours[m], label=labels[m])
+        ax.axhline(0, color="black", lw=0.8)
+        ax.set_xticks(range(len(order)), order)
         ax.set_title(name)
         ax.set_xlabel("training patients at this hospital")
-    axes[0].set_ylabel("wrong per 100 patients")
-    axes[-1].legend(fontsize=8)
+    axes[0].set_ylabel("extra wrong per 100 vs training alone\n(below 0 = better)")
+    axes[-1].legend(fontsize=8, loc="upper right")
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -132,34 +173,40 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--data-dir", default="data/heart")
     parser.add_argument("--repeats", type=int, default=10)
+    parser.add_argument("--hospitals", nargs="+", default=HOSPITALS,
+                        choices=HOSPITALS)
+    parser.add_argument("--from-results", action="store_true",
+                        help="redraw from saved results instead of re-running")
     args = parser.parse_args()
 
-    data = load_all(args.data_dir)
-    rows = []
-    for small in HOSPITALS:
-        for size in SIZES:
-            for repeat in range(args.repeats):
-                rows += one_setting(data, small, size, repeat)
-            print(f"done: {DISPLAY_NAMES[small]}, {size} patients")
-    results = pd.DataFrame(rows)
+    tag = "" if args.hospitals == HOSPITALS else "_" + "_".join(args.hospitals)
+    out = f"results/small_hospital{tag}"
 
-    summary = (results.groupby(["hospital", "train_size", "method"], sort=False)
-               [["errors_per_100", "sensitivity", "specificity",
-                 "balanced_acc", "trust"]].mean().round(3).reset_index())
-    wide = results.pivot_table(index=["hospital", "train_size", "repeat"],
-                               columns="method", values="errors_per_100")
-    gap = pd.DataFrame({
-        m + "_minus_local": (wide[m] - wide["local"]).groupby(
-            level=["hospital", "train_size"], sort=False).mean().round(1)
-        for m in ("federated", "fed+bias", "adaptive")}).reset_index()
+    if args.from_results:
+        results = pd.read_csv(f"{out}_results.csv", dtype={"train_size": str})
+    else:
+        data = load_all(args.data_dir)
+        rows = []
+        for small in args.hospitals:
+            for size in SIZES:
+                for repeat in range(args.repeats):
+                    rows += one_setting(data, small, size, repeat,
+                                        hospitals=args.hospitals)
+                print(f"done: {DISPLAY_NAMES[small]}, {size} patients")
+        results = pd.DataFrame(rows)
+
+    summary = summarise(results)
+    gap = paired_gap(results)
 
     os.makedirs("results", exist_ok=True)
-    results.to_csv("results/small_hospital_results.csv", index=False)
-    summary.to_csv("results/small_hospital_summary.csv", index=False)
-    gap.to_csv("results/small_hospital_gap.csv", index=False)
-    plot(summary, "results/small_hospital.png")
+    if not args.from_results:
+        results.to_csv(f"{out}_results.csv", index=False)
+    summary.to_csv(f"{out}_summary.csv", index=False)
+    gap.to_csv(f"{out}_gap.csv", index=False)
+    plot(gap, f"{out}.png")
 
     print("\nMean over repeats:")
     print(summary.to_string(index=False))
-    print("\nExtra wrong per 100 compared with local (negative = better):")
+    print("\nExtra wrong per 100 compared with local (negative = better), "
+          "with the middle 95% of repeats:")
     print(gap.to_string(index=False))

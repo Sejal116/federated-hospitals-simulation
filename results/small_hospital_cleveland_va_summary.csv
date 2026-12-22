@@ -1,0 +1,41 @@
+hospital,train_size,method,errors_per_100,sensitivity,specificity,balanced_acc,trust
+Cleveland,20,local,30.363,0.632,0.751,0.691,
+Cleveland,20,federated,30.759,0.903,0.514,0.708,
+Cleveland,20,fed+bias,24.818,0.674,0.818,0.746,
+Cleveland,20,adaptive,25.215,0.677,0.808,0.742,0.161
+Cleveland,40,local,25.644,0.692,0.787,0.74,
+Cleveland,40,federated,27.459,0.885,0.59,0.738,
+Cleveland,40,fed+bias,23.201,0.7,0.826,0.763,
+Cleveland,40,adaptive,23.399,0.704,0.819,0.761,0.278
+Cleveland,60,local,24.224,0.719,0.791,0.755,
+Cleveland,60,federated,26.205,0.874,0.623,0.748,
+Cleveland,60,fed+bias,22.607,0.722,0.818,0.77,
+Cleveland,60,adaptive,23.069,0.721,0.81,0.766,0.365
+Cleveland,80,local,23.597,0.717,0.804,0.76,
+Cleveland,80,federated,25.413,0.859,0.65,0.754,
+Cleveland,80,fed+bias,21.782,0.724,0.832,0.778,
+Cleveland,80,adaptive,22.574,0.718,0.822,0.77,0.434
+Cleveland,all,local,21.749,0.728,0.829,0.778,
+Cleveland,all,federated,22.145,0.806,0.755,0.781,
+Cleveland,all,fed+bias,20.99,0.722,0.848,0.785,
+Cleveland,all,adaptive,21.518,0.726,0.835,0.78,0.686
+VA Long Beach,20,local,28.2,0.893,0.208,0.55,
+VA Long Beach,20,federated,29.7,0.778,0.484,0.631,
+VA Long Beach,20,fed+bias,25.6,0.915,0.245,0.58,
+VA Long Beach,20,adaptive,25.9,0.917,0.225,0.571,0.163
+VA Long Beach,40,local,27.1,0.912,0.194,0.553,
+VA Long Beach,40,federated,28.45,0.815,0.425,0.62,
+VA Long Beach,40,fed+bias,24.95,0.923,0.247,0.585,
+VA Long Beach,40,adaptive,25.35,0.928,0.218,0.573,0.274
+VA Long Beach,60,local,25.85,0.938,0.167,0.552,
+VA Long Beach,60,federated,28.25,0.83,0.388,0.609,
+VA Long Beach,60,fed+bias,25.2,0.926,0.229,0.577,
+VA Long Beach,60,adaptive,24.7,0.941,0.204,0.572,0.365
+VA Long Beach,80,local,25.2,0.952,0.151,0.552,
+VA Long Beach,80,federated,27.6,0.843,0.376,0.61,
+VA Long Beach,80,fed+bias,24.3,0.938,0.229,0.583,
+VA Long Beach,80,adaptive,24.4,0.948,0.194,0.571,0.432
+VA Long Beach,all,local,24.05,0.963,0.165,0.564,
+VA Long Beach,all,federated,26.85,0.861,0.353,0.607,
+VA Long Beach,all,fed+bias,24.35,0.929,0.253,0.591,
+VA Long Beach,all,adaptive,24.4,0.95,0.188,0.569,0.585
