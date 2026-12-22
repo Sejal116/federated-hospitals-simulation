@@ -1,6 +1,8 @@
 # Federated Hospitals Simulation
  
-A small experiment on how hospitals can train a shared medical AI model without sharing patient data. It compares training at one hospital alone, training on pooled data, and federated learning, then tests two privacy questions: what privacy noise costs in accuracy, and whether an attacker can tell who was in the training data.
+A small experiment on how hospitals can train a shared medical AI model without sharing patient data, with a focus on small hospitals that have too few patient records to train a reliable model on their own. It compares training at one hospital alone, training on pooled data, and federated learning, tests what happens when a hospital has only 20 to 80 patients, and tests two privacy questions: what privacy noise costs in accuracy, and whether an attacker can tell who was in the training data.
+
+**Main finding so far:** on four real hospitals, a hospital with only a few dozen patients made clearly fewer wrong predictions by joining a shared model and re-fitting one number (the model's starting point) on its own patients. Using the shared model without that adjustment could make a hospital worse off. A more complex adaptive method added nothing over the simple adjustment. Details are in "Small hospitals" below.
 
 **Live Interactive App:** https://federated-hospitals-simulation.streamlit.app/
 
@@ -153,6 +155,7 @@ What this shows:
  
 - Sharing did not help every hospital. The shared model was worse than the local model at Hungary (2.3 more wrong per 100, worse in 20 of 20 repeats) and at Switzerland (14.0 more wrong per 100, worse in 20 of 20 repeats). At Cleveland and VA Long Beach the two were about equal.
 - Switzerland is a special case. 93% of its patients have heart disease, so simply guessing "disease" for everyone gives 6.5 wrong per 100, and the local model does exactly that (balanced accuracy 0.50). The shared model separates patients a little better (AUC 0.76 against 0.71, balanced accuracy 0.72) but flags too many Swiss patients as healthy, which is why its error count is higher. Which model is "better" depends on which of these a clinic cares about.
+- Scaling the measurements with shared summary numbers (counts and sums from every hospital) instead of each hospital's own (federated_shared_scaling) reduced the harm but did not remove it: Switzerland was still 9.2 more wrong per 100 than local (worse in 20 of 20 repeats) and Hungary 1.3 more (19 of 20).
 - Re-fitting only the starting point (bias) of the shared model on each hospital's own patients removed the harm in this experiment. Fed+bias was never meaningfully worse than the local model at any hospital (the largest gap was 0.1 more wrong per 100, at VA Long Beach). This suggests that much of the harm comes from hospitals having different disease rates, which a very small local adjustment can fix.
 Caveats specific to this experiment:
  
@@ -169,6 +172,54 @@ python src/run_heart.py
  
 On the first run this downloads the four data files from the UCI archive into `data/heart/`. Results are saved to `results/heart_summary.csv`, `results/heart_gap.csv`, `results/heart_results.csv` and `results/heart.png`.
  
+## Small hospitals: what if a hospital has very few patients?
+
+This is the main question of the project. A small hospital may have too few patient records to train a reliable model alone, and it cannot send its records to other hospitals. Federated learning lets it learn from other hospitals without moving records, but the shared model may suit the other hospitals better than it suits this one.
+
+What was done:
+
+- Each of the four UCI hospitals takes a turn as the "small hospital". Its training patients are cut to 20, 40, 60 or 80 (or all), while the other hospitals keep all of theirs.
+- It is always tested on its own held-out patients (5-fold cross-validation, repeated 10 times).
+- Four methods are compared: local, federated, fed+bias, and an adaptive mix of the local and fed+bias models. The adaptive mix decides how much to trust the local model from three things the hospital can measure itself: how many patients it has, how different its disease rate is from the other hospitals (from counts only), and how unstable its local model is when retrained on resampled patients. Its three settings were fixed before the real data was run.
+
+Extra wrong results per 100 patients compared with training alone (negative is better), mean over 10 repeats:
+
+| Hospital | Training patients | Shared model | Shared model + local fix (fed+bias) | Adaptive mix |
+|---|---|---|---|---|
+| Cleveland | 20 | -4.8 | -7.6 | -7.4 |
+| Cleveland | 80 | +0.8 | -2.5 | -1.9 |
+| Hungary | 20 | -1.4 | -5.4 | -5.4 |
+| Hungary | 80 | +2.0 | -2.3 | -1.6 |
+| Switzerland | 20 | +22.7 | -1.1 | -1.2 |
+| Switzerland | 80 | +15.4 | -0.3 | 0.0 |
+| VA Long Beach | 20 | -2.2 | -3.4 | -2.8 |
+| VA Long Beach | 80 | -0.2 | -1.2 | -1.2 |
+
+All sizes, with the middle 95% of repeats and how often each method was worse than local, are in `results/small_hospital_gap.csv`.
+
+![Small hospital results](results/small_hospital.png)
+
+What this shows:
+
+- With the local fix, the smaller the hospital, the bigger the gain. At 20 patients, fed+bias was never worse than training alone in any of the 10 repeats at Cleveland, Hungary or Switzerland, and once at VA Long Beach.
+- The shared model without the fix is unreliable. It helped some hospitals at 20 patients, then became worse than training alone as they grew, and at Switzerland it was worse at every size in all 10 repeats.
+- The adaptive mix was about equal to fed+bias, and slightly worse at most sizes. With few patients it trusts the shared model and behaves like fed+bias; with more patients it mixes in the local model and gains nothing. The simpler method is the better choice here.
+
+US hospitals only. The same experiment on just Cleveland and VA Long Beach (both in the USA) checks that the result is not only caused by mixing countries. Plain sharing was worse than local in 10 of 10 repeats at both hospitals at 60 patients, because their disease rates differ (46% and 74%). With the local fix, Cleveland at 20 patients was 5.5 fewer wrong per 100 and VA Long Beach at 40 patients 2.2 fewer, both never worse than local in 10 repeats. Gains were smaller than with four hospitals, since there was only one partner to learn from. Results are in `results/small_hospital_cleveland_va_gap.csv`. Two hospitals is a small check, not proof.
+
+Caveats specific to this experiment:
+
+- The "small hospital" is a real hospital with most of its patients held back, not an actual small hospital.
+- Errors per 100 treat a missed disease and a false alarm as equal. At Switzerland, fed+bias and the adaptive mix clear very few of the 8 healthy patients (specificity 0.00 to 0.14), so their low error count mostly comes from predicting "disease". At Cleveland and Hungary the plain shared model catches more sick patients (sensitivity about 0.85 to 0.90 against about 0.70) but clears fewer healthy ones. Sensitivity, specificity and balanced accuracy for every setting are in `results/small_hospital_summary.csv`. A cut-off chosen for each hospital, instead of 0.5, is the next thing to test.
+- The ranges describe variation from random folds and random patient subsets on the same 920 patients, not uncertainty about a new hospital.
+
+Run it with:
+
+```
+python src/run_small_hospital.py
+python src/run_small_hospital.py --hospitals cleveland va
+```
+
 ## Interactive app
 
 A small web app lets a hospital ask the question this project is about: would my hospital do better with a shared model than with its own? It has five pages: how it works, a synthetic-hospitals demo with a "how different are the hospitals?" slider, a check-before-you-join page, a page for your own CSV, and the impact estimator.
@@ -207,6 +258,7 @@ Run it with `python src/run_join_check.py` (about a minute). It writes `results/
 - In the breast cancer experiment the feature scaler is fitted on all training data, which pools some statistics across hospitals. Real hospitals could not do this. The heart disease experiment avoids this.
 - In experiment B, each hospital is scored separately, so its 60 results come from 20 splits and are not fully independent.
 - Splits where a hospital lacks a class were skipped, which slightly favours more even splits.
+- All patient data is from four hospitals in the USA, Hungary and Switzerland, collected decades ago. None is from Indian hospitals, so nothing here shows how the methods would behave in India.
 - The impact numbers in the estimator are averages over simulated hospitals of similar size. They are not a forecast for any real hospital, and they cover accuracy only, not cost, time or clinical outcomes.
 ## Run it yourself
  
@@ -218,13 +270,14 @@ cd federated-hospitals-simulation
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-pytest   # 26 passed
+pytest   # 31 passed
 python src/baselines.py
 python src/run_experiments.py
 python src/run_privacy.py
 python src/run_attack.py
 python src/run_size_analysis.py
 python src/run_heart.py
+python src/run_small_hospital.py
 python src/impact.py --patients-in-training 80 --screened-per-year 5000
 ```
  
@@ -236,12 +289,14 @@ Run these from the main folder, with the virtual environment switched on. Random
 
 | Result | Command | Saved to |
 |---|---|---|
-| Tests (26 pass) | `pytest` | on screen |
+| Tests (31 pass) | `pytest` | on screen |
 | Alone vs pooled vs federated | `python src/run_experiments.py` | `results/results.csv`, `results/accuracy.png` |
 | Cost of privacy noise | `python src/run_privacy.py` | `results/privacy_results.csv`, `results/privacy.png` |
 | Membership inference attack | `python src/run_attack.py` | `results/attack_results.csv`, `results/attack.png` |
 | Gain by hospital size | `python src/run_size_analysis.py` | `results/size_results.csv`, `results/size.png` |
 | Four real hospitals | `python src/run_heart.py` | `results/heart_summary.csv`, `results/heart_gap.csv`, `results/heart_results.csv`, `results/heart.png` |
+| Small hospitals (20 to 80 patients) | `python src/run_small_hospital.py` | `results/small_hospital_summary.csv`, `results/small_hospital_gap.csv`, `results/small_hospital_results.csv`, `results/small_hospital.png` |
+| Small hospitals, US only | `python src/run_small_hospital.py --hospitals cleveland va` | `results/small_hospital_cleveland_va_*` |
 | Join check on synthetic networks | `python src/run_join_check.py` | `results/join_check_results.csv` |
 | Impact example | `python src/impact.py --patients-in-training 80 --screened-per-year 5000` | on screen |
 | Web app | `streamlit run app/app.py` | opens at `http://localhost:8501` |
@@ -261,7 +316,9 @@ src/run_attack.py       attack experiments
 src/run_size_analysis.py  gain by hospital size, saves size table and chart
 src/impact.py           hospital impact estimator
 src/heart_data.py       load the four hospitals, fill gaps and scale per hospital
-src/run_heart.py        heart disease experiment, five methods, results and chart
+src/run_heart.py        heart disease experiment, six methods, results and chart
+src/adaptive.py         adaptive mix of local and shared models
+src/run_small_hospital.py  small-hospital experiment, results and chart
 src/synthetic.py        synthetic hospitals with a difference setting
 src/network_eval.py     compare own vs shared model on any hospital table
 src/join_check.py       quick check before joining a shared model
