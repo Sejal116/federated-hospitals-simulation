@@ -31,7 +31,8 @@ st.caption("Research prototype built on public and synthetic data. "
 
 PAGE = st.sidebar.radio(
     "Pages",
-    ["How it works", "Try it with synthetic hospitals",
+    ["How it works", "Small hospitals: real results",
+     "Try it with synthetic hospitals",
      "Check before you join", "Use your own data", "Estimate the impact"])
 
 METHOD_LABELS = {"local": "Own model only", "federated": "Shared model",
@@ -80,6 +81,12 @@ if PAGE == "How it works":
         "others, for example one where the disease is much more or less "
         "common. In this project's tests on four real hospitals, sharing did "
         "not clearly help any of them and made two of them worse.")
+    st.write(
+        "The picture changes for a small hospital. When a real hospital was "
+        "given only 20 to 80 training patients, the shared model with a small "
+        "local fix gave clearly fewer wrong results than training alone. The "
+        "page \"Small hospitals: real results\" shows this hospital by "
+        "hospital.")
     st.info(
         "This app answers one question: for your hospitals, does the shared "
         "model beat each hospital's own model? Test before you share.")
@@ -88,6 +95,77 @@ if PAGE == "How it works":
         "computer, upload a table of your own hospitals' data. The last page "
         "turns the project's simulation into yearly numbers for a hospital of "
         "your size.")
+
+elif PAGE == "Small hospitals: real results":
+    st.header("Small hospitals: real results")
+    st.write(
+        "Each of four real hospitals (UCI heart disease data) took a turn as a "
+        "\"small hospital\": its training patients were cut to 20, 40, 60 or "
+        "80, while the other hospitals kept all of theirs. It was then tested "
+        "on its own held-out patients, 10 times with different random folds. "
+        "These are saved results from the project, not a new run.")
+    which = st.radio("Network", ["All four hospitals",
+                                 "US hospitals only (Cleveland and VA Long Beach)"],
+                     horizontal=True)
+    tag = "" if which.startswith("All") else "_cleveland_va"
+    try:
+        gap = pd.read_csv(ROOT / "results" / f"small_hospital{tag}_gap.csv",
+                          dtype={"train_size": str})
+        summary = pd.read_csv(ROOT / "results" / f"small_hospital{tag}_summary.csv",
+                              dtype={"train_size": str})
+    except FileNotFoundError:
+        st.error("Results not found. Run python src/run_small_hospital.py first.")
+        st.stop()
+    c1, c2 = st.columns(2)
+    hospital = c1.selectbox("Hospital", list(dict.fromkeys(gap["hospital"])))
+    size = c2.select_slider("Training patients at this hospital",
+                            ["20", "40", "60", "80", "all"], value="20")
+    names = {"federated": "Shared model", "fed+bias": "Shared model with local fix",
+             "adaptive": "Adaptive mix"}
+    rows = gap[(gap["hospital"] == hospital) & (gap["train_size"] == size)]
+    fix = rows[rows["method"] == "fed+bias"].iloc[0]
+    if fix["gap_mean"] < 0:
+        st.success(
+            f"With {size} training patients, the shared model with a local fix "
+            f"gave about {abs(fix['gap_mean']):.1f} fewer wrong results per 100 "
+            f"patients than training alone (worse than training alone in "
+            f"{fix['worse_than_local_in']} repeats).")
+    else:
+        st.warning(
+            f"With {size} training patients, the shared model with a local fix "
+            f"did not beat training alone ({fix['gap_mean']:+.1f} wrong per 100).")
+    table = pd.DataFrame({
+        "Method": [names[m] for m in rows["method"]],
+        "Extra wrong per 100 vs training alone": rows["gap_mean"].to_numpy(),
+        "Middle 95% of repeats": [f"{lo:+.1f} to {hi:+.1f}" for lo, hi in
+                                  zip(rows["gap_low"], rows["gap_high"])],
+        "Worse than training alone in": rows["worse_than_local_in"].to_numpy(),
+    })
+    st.dataframe(table, hide_index=True, width="stretch")
+    st.caption("Negative numbers mean fewer wrong results than training alone.")
+    detail = summary[(summary["hospital"] == hospital) &
+                     (summary["train_size"] == size)]
+    detail = pd.DataFrame({
+        "Method": detail["method"].map({**names, "local": "Own model only"}),
+        "Wrong per 100": detail["errors_per_100"].round(1),
+        "Sick patients caught": (100 * detail["sensitivity"]).round(0).astype(int).astype(str) + "%",
+        "Healthy patients cleared": (100 * detail["specificity"]).round(0).astype(int).astype(str) + "%",
+    })
+    with st.expander("Missed cases and false alarms"):
+        st.dataframe(detail, hide_index=True, width="stretch")
+        st.caption(
+            "Fewer wrong results is not the whole story. At Switzerland, 93% "
+            "of patients have heart disease and only 8 do not, so the models "
+            "with the local fix mostly predict disease for everyone. Missing a "
+            "sick patient and alarming a healthy one have different costs.")
+    st.image(str(ROOT / "results" / f"small_hospital{tag}.png"))
+    st.caption(
+        "The adaptive mix decides how much to trust the hospital's own model "
+        "from its size, how different its disease rate is, and how unstable "
+        "its own model is. It did no better than the simpler local fix. "
+        "These are four older public datasets from the USA and Europe, not "
+        "Indian hospitals, and the \"small hospital\" is a real hospital with "
+        "most of its patients held back.")
 
 elif PAGE == "Try it with synthetic hospitals":
     st.header("Try it with synthetic hospitals")
