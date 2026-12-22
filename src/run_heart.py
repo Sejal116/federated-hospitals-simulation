@@ -1,62 +1,10 @@
 """Does a shared model help or hurt each hospital? UCI Heart Disease, 4 sites.
 
 For every hospital we compare:
-
-  local                    trained only on that hospital's own patients
-  federated                one shared model across all four
-  federated_shared_scaling federated model using shared numeric scaling
-  fed+finetune             shared model adjusted on local patients
-  fed+bias                 shared model with local bias adjustment
-  majority                 always guess the most common outcome
-
-Every patient is tested using 5-fold cross-validation inside their own
-hospital, repeated with different random folds.
-"""
-
-import argparse
-import os
-
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-from sklearn.metrics import balanced_accuracy_score, roc_auc_score
-from sklearn.model_selection import StratifiedKFold
-
-from federated import federated_averaging
-from heart_data import (
-    DISPLAY_NAMES,
-    HOSPITALS,
-    N_FEATURES,
-    apply_preparation,
-    apply_shared_preparation,
-    fit_preparation,
-    fit_shared_scaling,
-    load_all,
-    missing_table,
-)
-from models import init_weights, predict_proba, train
-
-LOCAL_EPOCHS = 200
-FINETUNE_EPOCHS = 20
-FINETUNE_LR = 0.05
-
-METHODS = [
-    "local",
-    "federated",
-    "federated_shared_scaling",
-    "fed+finetune",
-    "fed+bias",
-    "majority",
-]
-
-
-"""Does a shared model help or hurt each hospital? UCI Heart Disease, 4 sites.
-
-For every hospital we compare:
   local          trained only on that hospital's own patients
   federated      one shared model (federated averaging) across all four
+  federated_shared_scaling  federated model with scaling from shared summary
+                 numbers (counts, sums) instead of each hospital's own
   fed+finetune   the shared model, then adjusted on the hospital's own patients
   fed+bias       the shared model with only its starting point (bias) re-fitted
                  on the hospital's own patients. Added after the first run

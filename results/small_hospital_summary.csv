@@ -1,0 +1,81 @@
+hospital,train_size,method,errors_per_100,sensitivity,specificity,balanced_acc,trust
+Cleveland,20,local,30.363,0.632,0.751,0.691,
+Cleveland,20,federated,25.611,0.854,0.651,0.752,
+Cleveland,20,fed+bias,22.772,0.708,0.827,0.767,
+Cleveland,20,adaptive,22.97,0.703,0.827,0.765,0.138
+Cleveland,40,local,25.644,0.692,0.787,0.74,
+Cleveland,40,federated,25.017,0.853,0.663,0.758,
+Cleveland,40,fed+bias,21.254,0.736,0.831,0.784,
+Cleveland,40,adaptive,21.815,0.726,0.829,0.778,0.245
+Cleveland,60,local,24.224,0.719,0.791,0.755,
+Cleveland,60,federated,24.653,0.85,0.672,0.761,
+Cleveland,60,fed+bias,21.056,0.74,0.832,0.786,
+Cleveland,60,adaptive,21.584,0.735,0.826,0.78,0.328
+Cleveland,80,local,23.597,0.717,0.804,0.76,
+Cleveland,80,federated,24.356,0.846,0.68,0.763,
+Cleveland,80,fed+bias,21.122,0.734,0.835,0.785,
+Cleveland,80,adaptive,21.65,0.731,0.828,0.779,0.396
+Cleveland,all,local,21.749,0.728,0.829,0.778,
+Cleveland,all,federated,22.706,0.817,0.736,0.776,
+Cleveland,all,fed+bias,21.32,0.724,0.84,0.782,
+Cleveland,all,adaptive,21.386,0.727,0.837,0.782,0.656
+Hungary,20,local,24.286,0.642,0.822,0.732,
+Hungary,20,federated,22.857,0.901,0.698,0.8,
+Hungary,20,fed+bias,18.878,0.684,0.883,0.783,
+Hungary,20,adaptive,18.878,0.684,0.883,0.783,0.158
+Hungary,40,local,20.374,0.688,0.857,0.773,
+Hungary,40,federated,21.871,0.899,0.715,0.807,
+Hungary,40,fed+bias,17.415,0.695,0.899,0.797,
+Hungary,40,adaptive,17.959,0.692,0.893,0.793,0.285
+Hungary,60,local,19.966,0.691,0.862,0.776,
+Hungary,60,federated,21.803,0.893,0.719,0.806,
+Hungary,60,fed+bias,16.939,0.702,0.903,0.803,
+Hungary,60,adaptive,18.061,0.695,0.889,0.792,0.376
+Hungary,80,local,19.388,0.7,0.866,0.783,
+Hungary,80,federated,21.429,0.89,0.727,0.808,
+Hungary,80,fed+bias,17.041,0.695,0.905,0.8,
+Hungary,80,adaptive,17.789,0.701,0.89,0.796,0.443
+Hungary,all,local,18.401,0.707,0.878,0.792,
+Hungary,all,federated,20.612,0.855,0.76,0.807,
+Hungary,all,fed+bias,17.415,0.675,0.911,0.793,
+Hungary,all,adaptive,17.653,0.708,0.889,0.798,0.695
+Switzerland,20,local,7.724,0.985,0.025,0.505,
+Switzerland,20,federated,30.407,0.701,0.625,0.663,
+Switzerland,20,fed+bias,6.585,0.99,0.138,0.564,
+Switzerland,20,adaptive,6.504,0.996,0.062,0.529,0.221
+Switzerland,40,local,6.748,0.997,0.012,0.505,
+Switzerland,40,federated,26.829,0.739,0.625,0.682,
+Switzerland,40,fed+bias,6.504,0.991,0.125,0.558,
+Switzerland,40,adaptive,6.341,0.998,0.05,0.524,0.379
+Switzerland,60,local,6.748,0.997,0.0,0.499,
+Switzerland,60,federated,24.39,0.765,0.625,0.695,
+Switzerland,60,fed+bias,6.423,0.992,0.125,0.559,
+Switzerland,60,adaptive,6.423,1.0,0.012,0.506,0.473
+Switzerland,80,local,6.504,1.0,0.0,0.5,
+Switzerland,80,federated,21.951,0.791,0.625,0.708,
+Switzerland,80,fed+bias,6.179,0.995,0.125,0.56,
+Switzerland,80,adaptive,6.504,1.0,0.0,0.5,0.544
+Switzerland,all,local,6.504,1.0,0.0,0.5,
+Switzerland,all,federated,20.569,0.806,0.625,0.716,
+Switzerland,all,fed+bias,5.935,0.997,0.125,0.561,
+Switzerland,all,adaptive,6.504,1.0,0.0,0.5,0.596
+VA Long Beach,20,local,28.2,0.893,0.208,0.55,
+VA Long Beach,20,federated,26.0,0.833,0.469,0.651,
+VA Long Beach,20,fed+bias,24.85,0.921,0.257,0.589,
+VA Long Beach,20,adaptive,25.35,0.924,0.227,0.576,0.156
+VA Long Beach,40,local,27.1,0.912,0.194,0.553,
+VA Long Beach,40,federated,25.25,0.854,0.435,0.645,
+VA Long Beach,40,fed+bias,24.45,0.927,0.255,0.591,
+VA Long Beach,40,adaptive,24.9,0.933,0.22,0.576,0.264
+VA Long Beach,60,local,25.85,0.938,0.167,0.552,
+VA Long Beach,60,federated,25.25,0.857,0.427,0.642,
+VA Long Beach,60,fed+bias,24.3,0.936,0.233,0.585,
+VA Long Beach,60,adaptive,24.0,0.948,0.212,0.58,0.354
+VA Long Beach,80,local,25.2,0.952,0.151,0.552,
+VA Long Beach,80,federated,25.05,0.864,0.416,0.64,
+VA Long Beach,80,fed+bias,23.95,0.942,0.231,0.586,
+VA Long Beach,80,adaptive,23.95,0.953,0.198,0.576,0.421
+VA Long Beach,all,local,24.05,0.963,0.165,0.564,
+VA Long Beach,all,federated,25.45,0.867,0.39,0.629,
+VA Long Beach,all,fed+bias,24.4,0.933,0.239,0.586,
+VA Long Beach,all,adaptive,24.25,0.948,0.2,0.574,0.574
