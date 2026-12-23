@@ -225,7 +225,7 @@ python src/run_small_hospital.py --hospitals cleveland va
 
 ## Interactive app
 
-A small web app lets a hospital ask the question this project is about: would my hospital do better with a shared model than with its own? It has five pages: how it works, a synthetic-hospitals demo with a "how different are the hospitals?" slider, a check-before-you-join page, a page for your own CSV, and the impact estimator.
+A small web app lets a hospital ask the question this project is about: would my hospital do better with a shared model than with its own? It has six pages: how it works, the small-hospital results, a synthetic-hospitals demo with a "how different are the hospitals?" slider, a check-before-you-join page, a page for your own CSV, and the impact estimator.
 
 ```
 pip install -r requirements.txt -r requirements-app.txt
