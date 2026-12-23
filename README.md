@@ -245,7 +245,7 @@ streamlit run app/app.py
 `src/run_join_check.py` tests this on 120 random synthetic networks (378 hospital cases). The cut-offs were chosen on half the networks and scored on the other half.
 
 - Outcome gap correlated with how much sharing hurt (Spearman 0.68), measurement shift less (0.47), hospital size hardly at all (-0.05).
-- On the held-out half, the check was right for 79% of hospitals (always saying "fine" would be right for 46%). It caught 83 of the 99 harmed hospitals and raised 23 false alarms.
+- On the held-out half (184 hospitals), the check was right for 79% of them. (always saying "fine" would be right for 46%). It caught 83 of the 99 harmed hospitals and raised 23 false alarms.
 - On the four real heart disease hospitals, using only the outcome gap computed from `results/heart_summary.csv` (the cut-off was not tuned on them): it correctly marked Cleveland as fine and Hungary and Switzerland as at risk, and raised a false alarm for VA Long Beach (sharing was 0.9 wrong per 100 worse, just under the 1.0 threshold). That is 3 of 4 hospitals, which is too few to prove anything.
 - The synthetic data builds a link between how different hospitals are and how common the outcome is, so part of this result is built in. It needs testing on more real hospital networks before it can be trusted.
 - On the same synthetic networks, the shared model with a local bias fix averaged 1.3 wrong per 100 better than the hospital's own model, while plain sharing averaged 4.1 worse.
