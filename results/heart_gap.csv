@@ -1,17 +1,17 @@
 hospital,method,gap_mean,gap_low,gap_high,worse_than_local_in
 Cleveland,federated,0.7,-1.0,2.3,15 of 20
-Cleveland,federated_shared_scaling,0.1,-1.2,1.8,9 of 20
+Cleveland,federated_shared_scaling,0.2,-1.2,2.2,10 of 20
 Cleveland,fed+finetune,-0.4,-2.0,1.5,5 of 20
 Cleveland,fed+bias,-0.7,-2.3,0.8,6 of 20
 Hungary,federated,2.3,1.4,3.2,20 of 20
-Hungary,federated_shared_scaling,1.3,-0.0,2.0,19 of 20
+Hungary,federated_shared_scaling,-0.5,-1.9,1.0,3 of 20
 Hungary,fed+finetune,1.1,0.2,2.2,19 of 20
 Hungary,fed+bias,-1.0,-1.7,0.2,1 of 20
 Switzerland,federated,14.0,12.6,16.3,20 of 20
-Switzerland,federated_shared_scaling,9.2,7.3,11.4,20 of 20
+Switzerland,federated_shared_scaling,14.3,13.4,15.4,20 of 20
 Switzerland,fed+finetune,4.9,4.1,5.7,20 of 20
 Switzerland,fed+bias,-0.5,-0.8,0.0,0 of 20
 VA Long Beach,federated,0.9,-1.3,3.3,12 of 20
-VA Long Beach,federated_shared_scaling,1.2,-1.8,3.3,16 of 20
+VA Long Beach,federated_shared_scaling,-0.6,-3.5,0.8,3 of 20
 VA Long Beach,fed+finetune,1.0,-0.8,3.0,12 of 20
 VA Long Beach,fed+bias,0.1,-2.8,2.5,9 of 20

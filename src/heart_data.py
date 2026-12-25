@@ -73,8 +73,10 @@ def fit_preparation(train_df):
     stats = {}
     for col in NUMERIC:
         observed = train_df[col].dropna()
-        median = observed.median() if len(observed) else 0.0
-        filled = train_df[col].fillna(median)
+        # NaN marks a measurement this hospital never recorded (for example
+        # cholesterol at Switzerland), so later steps can fill it sensibly.
+        median = observed.median() if len(observed) else np.nan
+        filled = train_df[col].fillna(median if len(observed) else 0.0)
         std = filled.std()
         stats[col] = (median, filled.mean(), std if std and std > 0 else 1.0)
     for col in BINARY:
@@ -88,7 +90,8 @@ def apply_preparation(df, stats):
     parts = []
     for col in NUMERIC:
         median, mean, std = stats[col]
-        parts.append(((df[col].fillna(median) - mean) / std).to_numpy()[:, None])
+        fill = median if np.isfinite(median) else 0.0
+        parts.append(((df[col].fillna(fill) - mean) / std).to_numpy()[:, None])
     for col in BINARY:
         parts.append(df[col].fillna(stats[col]).to_numpy()[:, None])
     for col, levels in CATEGORICAL.items():
@@ -153,7 +156,11 @@ def apply_shared_preparation(df, local_stats, shared_scaling):
         median, _, _ = local_stats[col]
         mean, std = shared_scaling[col]
 
-        values = df[col].fillna(median)
+        # If this hospital never recorded the measurement, fill with the
+        # shared mean (which scales to 0) instead of 0, which would land
+        # several standard deviations below the other hospitals.
+        fill = median if np.isfinite(median) else mean
+        values = df[col].fillna(fill)
         scaled = (values - mean) / std
         parts.append(scaled.to_numpy()[:, None])
 

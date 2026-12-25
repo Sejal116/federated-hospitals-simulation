@@ -2,7 +2,8 @@ import numpy as np
 import pandas as pd
 
 from heart_data import (COLUMNS, N_FEATURES, apply_preparation,
-                        fit_preparation)
+                        apply_shared_preparation, fit_preparation,
+                        fit_shared_scaling)
 from models import init_weights, predict_proba
 from run_heart import train_bias_only
 
@@ -63,3 +64,13 @@ def test_bias_only_training_leaves_every_weight_unchanged():
     assert np.array_equal(new_w[:-1], w[:-1])
     assert new_w[-1] != w[-1]
     assert predict_proba(new_w, X).mean() > predict_proba(w, X).mean()
+
+
+def test_shared_scaling_fills_a_never_recorded_measurement_with_the_shared_mean():
+    # Like Switzerland: this hospital never recorded cholesterol.
+    swiss = make_patients(30, chol_missing=True)
+    others = make_patients(30)
+    shared = fit_shared_scaling([swiss, others])
+    X = apply_shared_preparation(swiss, fit_preparation(swiss), shared)
+    assert not np.isnan(X).any()
+    assert np.allclose(X[:, 2], 0)  # not about -4 standard deviations
