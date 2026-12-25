@@ -156,7 +156,7 @@ What this shows:
  
 - Sharing did not help every hospital. The shared model was worse than the local model at Hungary (2.3 more wrong per 100, worse in 20 of 20 repeats) and at Switzerland (14.0 more wrong per 100, worse in 20 of 20 repeats). At Cleveland and VA Long Beach the two were about equal.
 - Switzerland is a special case. 93% of its patients have heart disease, so simply guessing "disease" for everyone gives 6.5 wrong per 100, and the local model does exactly that (balanced accuracy 0.50). The shared model separates patients a little better (AUC 0.76 against 0.71, balanced accuracy 0.72) but flags too many Swiss patients as healthy, which is why its error count is higher. Which model is "better" depends on which of these a clinic cares about.
-- Scaling the measurements with shared summary numbers (counts and sums from every hospital) instead of each hospital's own (federated_shared_scaling) reduced the harm but did not remove it: Switzerland was still 9.2 more wrong per 100 than local (worse in 20 of 20 repeats) and Hungary 1.3 more (19 of 20).
+- Scaling the measurements with shared summary numbers (counts and sums from every hospital) instead of each hospital's own (federated_shared_scaling) removed the harm at Hungary (0.5 fewer wrong per 100 than local, worse in only 3 of 20 repeats) but not at Switzerland (14.3 more wrong per 100, worse in 20 of 20). Switzerland never recorded cholesterol; an earlier version of this method filled that gap with 0, which made every Swiss patient look about four standard deviations below normal. That bug is now fixed and tested, and the numbers above are from the re-run.
 - Re-fitting only the starting point (bias) of the shared model on each hospital's own patients removed the harm in this experiment. Fed+bias was never meaningfully worse than the local model at any hospital (the largest gap was 0.1 more wrong per 100, at VA Long Beach). This suggests that much of the harm comes from hospitals having different disease rates, which a very small local adjustment can fix.
 Caveats specific to this experiment:
  
@@ -273,7 +273,7 @@ cd federated-hospitals-simulation
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-pytest   # 31 passed
+pytest   # 32 passed
 python src/baselines.py
 python src/run_experiments.py
 python src/run_privacy.py
@@ -292,7 +292,7 @@ Run these from the main folder, with the virtual environment switched on. Random
 
 | Result | Command | Saved to |
 |---|---|---|
-| Tests (31 pass) | `pytest` | on screen |
+| Tests (32 pass) | `pytest` | on screen |
 | Alone vs pooled vs federated | `python src/run_experiments.py` | `results/results.csv`, `results/accuracy.png` |
 | Cost of privacy noise | `python src/run_privacy.py` | `results/privacy_results.csv`, `results/privacy.png` |
 | Membership inference attack | `python src/run_attack.py` | `results/attack_results.csv`, `results/attack.png` |
